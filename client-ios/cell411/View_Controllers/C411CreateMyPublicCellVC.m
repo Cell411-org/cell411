@@ -127,7 +127,7 @@
         ///add google map
         if (self.isInEditMode) {
             
-            PFGeoPoint *cellLocationGeoPoint = self.publicCellObj[kPublicCellGeoTagKey];
+            PFGeoPoint *cellLocationGeoPoint = self.publicCellObj[@"location"] ?: self.publicCellObj[kPublicCellGeoTagKey];
             CLLocationCoordinate2D cellLocationCoordinate = CLLocationCoordinate2DMake(cellLocationGeoPoint.latitude, cellLocationGeoPoint.longitude);
             ///Add google map centered to cell location
             [self addGoogleMapWithAlertCoordinate:cellLocationCoordinate];
@@ -797,7 +797,6 @@ static NSString *CanonicalCategoryToken(PublicCellCategory category) {
         [cell removeObjectForKey:kPublicCellBoundsKey];
     }
     if (area && self.pickedAreaCenter != nil) {
-        cell[kPublicCellGeoTagKey] = self.pickedAreaCenter;
         cell[@"location"] = self.pickedAreaCenter;
     }
 }
@@ -934,7 +933,7 @@ static NSString *CanonicalCategoryToken(PublicCellCategory category) {
         }
         
         ///Check if cell location is updated or not
-        PFGeoPoint *cellOldLocationGeoPoint = self.publicCellObj[kPublicCellGeoTagKey];
+        PFGeoPoint *cellOldLocationGeoPoint = self.publicCellObj[@"location"] ?: self.publicCellObj[kPublicCellGeoTagKey];
         PFGeoPoint *cellCurrentLocGeoPoint = [PFGeoPoint geoPointWithLatitude:locCoord.latitude longitude:locCoord.longitude];
         double distanceDiffInMeters = [cellOldLocationGeoPoint distanceInKilometersTo:cellCurrentLocGeoPoint] * 1000; //1KM = 1000 Meters
         int ingorableDiffInMeters = 100;///slight change in location to about 100 meters will be ignored to overcome precision errors.
@@ -1013,10 +1012,8 @@ static NSString *CanonicalCategoryToken(PublicCellCategory category) {
         
         if (isLocationChanged) {
             
-            ///update the location of cell (geoTag kept for legacy nearby
-            ///queries, location is the canonical GeoPoint in the schema)
+            ///Update the canonical location; Parse allows only one GeoPoint field.
             PFGeoPoint *cellGeoPoint = [PFGeoPoint geoPointWithLatitude:locCoord.latitude longitude:locCoord.longitude];
-            self.publicCellObj[kPublicCellGeoTagKey] = cellGeoPoint;
             self.publicCellObj[@"location"] = cellGeoPoint;
             self.publicCellObj[kPublicCellCityKey] = self.cellAddress.locality;
             self.publicCellObj[kPublicCellCountryKey] = self.cellAddress.country;
@@ -1093,9 +1090,7 @@ static NSString *CanonicalCategoryToken(PublicCellCategory category) {
         myPublicCell[@"isVerified"] = @NO;
         myPublicCell[kPublicCellVerificationStatusKey] = @(CellVerificationStatusUnsolicited);
         PFGeoPoint *effectiveCenter = [self effectiveCenterForCoordinate:locCoord];
-        myPublicCell[kPublicCellGeoTagKey] = effectiveCenter;
-        ///Canonical GeoPoint field required by the PublicCell schema and guardPublicCell
-        ///(kPublicCellGeoTagKey above is kept for legacy nearby queries)
+        ///Write only the canonical GeoPoint required by the PublicCell schema.
         myPublicCell[@"location"] = effectiveCenter;
         ///Coverage contract (coverage/radiusMeters/areaName/bounds) shared with Android
         [self applyCoverageToCell:myPublicCell];

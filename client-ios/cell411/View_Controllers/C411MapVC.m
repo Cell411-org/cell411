@@ -10,6 +10,7 @@
 #import "GoogleMapsCompat.h"
 #import "C411LocationManager.h"
 #import "Constants.h"
+#import "C411CoverageLogic.h"
 #import "ConfigConstants.h"
 #import "C411AppDefaults.h"
 #import "AppDelegate.h"
@@ -469,7 +470,7 @@ static UIImage *defaultPinImage;
     UIColor *themeColor = [C411ColorHelper sharedInstance].themeColor;
     UIColor *legacyColor = [UIColor grayColor];
     for (PFObject *cell in [C411AppDefaults sharedAppDefaults].arrCells) {
-        if (![cell.className isEqualToString:kPublicCellClassNameKey]) {
+        if (![[cell parseClassName] isEqualToString:kPublicCellClassNameKey]) {
             continue;
         }
         NSString *mode = cell[kPublicCellCoverageKey];

@@ -13,6 +13,7 @@
 #import "C411PublicCellMemberCell.h"
 #import "C411RequestVerificationVC.h"
 #import "Constants.h"
+#import "C411CoverageLogic.h"
 #import "C411StaticHelper.h"
 #import "ConfigConstants.h"
 #import "C411AppDefaults.h"
@@ -1251,7 +1252,7 @@
         detailCell.lblLocation.text = strCellCity;
     }
     else{
-        PFGeoPoint *cellGeoTag = self.publicCellObj[kPublicCellGeoTagKey];
+        PFGeoPoint *cellGeoTag = self.publicCellObj[@"location"] ?: self.publicCellObj[kPublicCellGeoTagKey];
         [detailCell updateLocationUsingCoordinate:CLLocationCoordinate2DMake(cellGeoTag.latitude, cellGeoTag.longitude)];
     }
     

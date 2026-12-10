@@ -117,7 +117,7 @@ static NSString *const kBoundsKey = @"bounds";
                          me:me];
 }
 
-+ (BOOL)point:(PFGeoPoint)point inRing:(NSArray<PFGeoPoint *> *)ring
++ (BOOL)point:(PFGeoPoint *)point inRing:(NSArray<PFGeoPoint *> *)ring
 {
     if (point == nil || ring.count < 3) {
         return NO;

@@ -207,6 +207,14 @@
 
 #pragma mark - Public Cell jurisdiction lifecycle
 
+/// Saves a PNG to the shared drive for post-run inspection (simulator
+/// processes can write host paths; proven by the chat-proof probe).
+- (void)captureScreenshotNamed:(NSString *)name {
+    NSData *png = UIImagePNGRepresentation(XCUIScreen.mainScreen.screenshot.image);
+    NSString *path = [NSString stringWithFormat:@"/Users/agent/drive/build/uitest-%@.png", name];
+    [png writeToFile:path atomically:YES];
+}
+
 /// Taps the save bar button, falling back to probing titled nav items when the
 /// action-tagged identifier is unavailable.
 - (void)tapSaveCellOnApp:(XCUIApplication *)app {
@@ -225,13 +233,6 @@
         }
     }
     XCTFail(@"The save bar button was not found on the create screen.");
-}
-
-- (void)navigateBackToCellsOnApp:(XCUIApplication *)app {
-    for (int attempt = 0; attempt < 4 && ![app.navigationBars[@"Cells"] isHittable]; attempt++) {
-        [self undoUnexpectedPushOnApp:app];
-    }
-    XCTAssertTrue([app.navigationBars[@"Cells"] isHittable], @"Could not navigate back to the Cells screen.");
 }
 
 /// End-to-end jurisdictional boundary lifecycle: create a public cell whose
@@ -286,18 +287,26 @@
     XCUIElement *choiceSheet = app.sheets.firstMatch;
     XCTAssertTrue([choiceSheet waitForExistenceWithTimeout:25], @"No area choices appeared (Nominatim reachable?).");
     NSPredicate *notCancel = [NSPredicate predicateWithFormat:@"label != %@", @"Cancel"];
-    XCUIElement *firstChoice = [[choiceSheet.buttons elementMatchingPredicate:notCancel] elementBoundByIndex:0];
+    XCUIElement *firstChoice = [choiceSheet.buttons matchingPredicate:notCancel].firstMatch;
     XCTAssertTrue([firstChoice waitForExistenceWithTimeout:5]);
     [firstChoice tap];
     XCUIElement *areaStatus = app.staticTexts[@"cells.areaStatus"];
     XCTAssertTrue([areaStatus waitForExistenceWithTimeout:5]);
     NSPredicate *resolved = [NSPredicate predicateWithFormat:@"label CONTAINS %@ OR label CONTAINS %@", @"boundary", @"km"];
     XCTAssertTrue([resolved evaluateWithObject:areaStatus], @"The picked area did not resolve: %@", areaStatus.label);
+    [self captureScreenshotNamed:@"jurisdiction-form"];
 
     ///Save and verify the boundary name reaches the detail screen
     [self tapSaveCellOnApp:app];
-    [NSThread sleepForTimeInterval:2.0];
-    [self navigateBackToCellsOnApp:app];
+    // Successful creation clears the form in place; it does not pop the screen.
+    NSPredicate *nameCleared = [NSPredicate predicateWithFormat:@"value != %@", cellName];
+    XCTNSPredicateExpectation *saved = [[XCTNSPredicateExpectation alloc] initWithPredicate:nameCleared object:nameField];
+    XCTAssertEqual([XCTWaiter waitForExpectations:@[saved] timeout:20], XCTWaiterResultCompleted,
+                   @"Save did not clear the form. Alert: %@", app.alerts.firstMatch.staticTexts.allElementsBoundByIndex.count ? [[app.alerts.firstMatch.staticTexts.allElementsBoundByIndex valueForKey:@"label"] componentsJoinedByString:@" | "] : @"(none)");
+    [app terminate];
+    [app launch];
+    XCTAssertTrue([cellsTab waitForExistenceWithTimeout:20]);
+    [cellsTab tap];
     XCUIElement *publicCellsTab = app.staticTexts[@"MY PUBLIC CELLS"];
     XCTAssertTrue([publicCellsTab waitForExistenceWithTimeout:10]);
     [publicCellsTab tap];
@@ -309,6 +318,7 @@
     NSPredicate *areaNameShown = [NSPredicate predicateWithFormat:@"label CONTAINS %@", @"Arnold, "];
     XCUIElement *coverageLabel = [app.staticTexts elementMatchingPredicate:areaNameShown].firstMatch;
     XCTAssertTrue([coverageLabel waitForExistenceWithTimeout:15], @"The detail screen does not show the jurisdiction area name.");
+    [self captureScreenshotNamed:@"jurisdiction-detail"];
 
     ///Relaunch: the cell and its boundary must both survive
     [app terminate];
@@ -321,6 +331,7 @@
     [createdCell tap];
     XCTAssertTrue([[app.staticTexts elementMatchingPredicate:areaNameShown].firstMatch waitForExistenceWithTimeout:15],
                   @"The jurisdiction boundary did not survive relaunch.");
+    [self captureScreenshotNamed:@"jurisdiction-relaunch"];
 }
 
 @end

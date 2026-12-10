@@ -356,7 +356,7 @@
         float publicCellVisibilityRadius = [[defaults objectForKey:kPublicCellVisibilityRadius]floatValue];
         
         PFGeoPoint *userGeoPoint = [PFGeoPoint geoPointWithLocation:[[C411LocationManager sharedInstance] getCurrentLocationWithFallbackToOtherAvailableLocation:YES]];
-        [self.fetchPublicCellsQuery whereKey:kPublicCellGeoTagKey nearGeoPoint:userGeoPoint withinMiles:publicCellVisibilityRadius];
+        [self.fetchPublicCellsQuery whereKey:@"location" nearGeoPoint:userGeoPoint withinMiles:publicCellVisibilityRadius];
         //NSString *strSearchText = self.searchBar.text;
         if (strTrimmedSearchText.length > 0) {
             

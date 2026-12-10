@@ -65,7 +65,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (BOOL)coversLocation:(nullable PFGeoPoint *)me onCell:(PFObject *)cell;
 
 /// Ray-casting point-in-polygon on lon/lat. Ring need not repeat its first point.
-+ (BOOL)point:(PFGeoPoint)point inRing:(NSArray<PFGeoPoint *> *)ring;
++ (BOOL)point:(PFGeoPoint *)point inRing:(NSArray<PFGeoPoint *> *)ring;
 
 /// Approximate ring extent in meters: farthest bounding-box corner from center.
 /// Used for query prefilters (mirrors AreaGeocoder.radiusFromBbox semantics).
